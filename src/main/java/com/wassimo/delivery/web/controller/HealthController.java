@@ -1,4 +1,4 @@
-package com.wassimo.delivery.web;
+package com.wassimo.delivery.web.controller;
 
 import java.util.Map;
 
