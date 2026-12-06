@@ -1,7 +1,7 @@
 package com.wassimo.delivery.web.dto;
 
-import com.wassimo.delivery.domain.Delivery;
-import com.wassimo.delivery.domain.Dropoff;
+import com.wassimo.delivery.domain.model.Delivery;
+import com.wassimo.delivery.domain.model.Dropoff;
 
 import java.time.OffsetDateTime;
 

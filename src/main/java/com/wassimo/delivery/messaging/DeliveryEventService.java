@@ -1,10 +1,10 @@
 package com.wassimo.delivery.messaging;
 
-import com.wassimo.delivery.domain.Delivery;
-import com.wassimo.delivery.domain.DeliveryRepository;
-import com.wassimo.delivery.domain.DeliveryStatus;
-import com.wassimo.delivery.domain.Dropoff;
-import com.wassimo.delivery.domain.ProcessedEventRepository;
+import com.wassimo.delivery.domain.model.Delivery;
+import com.wassimo.delivery.domain.repository.DeliveryRepository;
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
+import com.wassimo.delivery.domain.model.Dropoff;
+import com.wassimo.delivery.domain.repository.ProcessedEventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

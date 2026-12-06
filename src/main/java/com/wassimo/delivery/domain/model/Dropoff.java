@@ -1,4 +1,4 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

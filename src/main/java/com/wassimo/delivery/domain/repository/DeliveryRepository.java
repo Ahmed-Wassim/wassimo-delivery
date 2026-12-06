@@ -1,5 +1,7 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.repository;
 
+import com.wassimo.delivery.domain.model.Delivery;
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

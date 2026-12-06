@@ -1,7 +1,7 @@
 package com.wassimo.delivery.web;
 
-import com.wassimo.delivery.domain.DeliveryRepository;
-import com.wassimo.delivery.domain.DeliveryStatus;
+import com.wassimo.delivery.domain.repository.DeliveryRepository;
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import com.wassimo.delivery.security.Caller;
 import com.wassimo.delivery.web.dto.DeliveryResponse;
 import jakarta.servlet.http.HttpServletRequest;

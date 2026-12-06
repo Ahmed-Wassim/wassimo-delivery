@@ -1,5 +1,6 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.repository;
 
+import com.wassimo.delivery.domain.model.ProcessedEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

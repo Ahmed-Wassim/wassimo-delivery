@@ -1,4 +1,4 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.enums;
 
 public enum DeliveryStatus {
     CREATED,

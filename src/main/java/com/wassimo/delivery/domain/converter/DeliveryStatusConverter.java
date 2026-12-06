@@ -1,6 +1,7 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.converter;
 
 import jakarta.persistence.AttributeConverter;
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import jakarta.persistence.Converter;
 
 @Converter(autoApply = true)

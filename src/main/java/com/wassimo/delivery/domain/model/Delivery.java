@@ -1,4 +1,4 @@
-package com.wassimo.delivery.domain;
+package com.wassimo.delivery.domain.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import lombok.Getter;
 import lombok.Setter;
 
