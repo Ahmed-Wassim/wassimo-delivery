@@ -57,9 +57,23 @@ public class DeliveryController {
         return deliveryResponse(delivery);
     }
 
-    @GetMapping(value = "/deliveries", params = "order_id")
-    public ResponseEntity<?> getByOrderId(@RequestParam("order_id") Long orderId, HttpServletRequest request) {
+    @GetMapping("/deliveries")
+    public ResponseEntity<?> list(
+            @RequestParam(value = "order_id", required = false) Long orderId,
+            @RequestParam(value = "status", required = false) String status,
+            HttpServletRequest request) {
         Caller caller = Caller.from(request);
+
+        if (orderId != null && status == null) {
+            return getByOrderId(orderId, caller);
+        }
+        if ("available".equals(status) && orderId == null) {
+            return listAvailable(caller);
+        }
+        return error(HttpStatus.BAD_REQUEST, "invalid_status");
+    }
+
+    private ResponseEntity<?> getByOrderId(Long orderId, Caller caller) {
         if (!caller.hasPermission("deliveries.read")) {
             return error(HttpStatus.FORBIDDEN, "forbidden");
         }
@@ -75,12 +89,7 @@ public class DeliveryController {
         return deliveryResponse(delivery);
     }
 
-    @GetMapping(value = "/deliveries", params = "status")
-    public ResponseEntity<?> listByStatus(@RequestParam("status") String status, HttpServletRequest request) {
-        Caller caller = Caller.from(request);
-        if (!"available".equals(status)) {
-            return error(HttpStatus.BAD_REQUEST, "invalid_status");
-        }
+    private ResponseEntity<?> listAvailable(Caller caller) {
         if (!caller.hasPermission("deliveries.accept")) {
             return error(HttpStatus.FORBIDDEN, "forbidden");
         }
