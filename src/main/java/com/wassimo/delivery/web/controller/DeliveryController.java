@@ -1,5 +1,6 @@
 package com.wassimo.delivery.web.controller;
 
+import com.wassimo.delivery.domain.model.Delivery;
 import com.wassimo.delivery.domain.model.DeliveryOutbox;
 import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
 import com.wassimo.delivery.domain.repository.DeliveryRepository;
@@ -165,9 +166,10 @@ public class DeliveryController {
         return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
     }
 
-    private void saveCompletedOutbox(com.wassimo.delivery.domain.model.Delivery delivery, OffsetDateTime completedAt) {
+    private void saveCompletedOutbox(Delivery delivery, OffsetDateTime completedAt) {
+        String eventId = UUID.randomUUID().toString();
         Map<String, Object> payload = Map.of(
-                "event_id", UUID.randomUUID().toString(),
+                "event_id", eventId,
                 "event_type", "delivery.completed",
                 "version", "1",
                 "occurred_at", completedAt.toString(),
@@ -182,7 +184,7 @@ public class DeliveryController {
         );
 
         DeliveryOutbox outboxRow = new DeliveryOutbox();
-        outboxRow.setEventId(UUID.fromString((String) payload.get("event_id")));
+        outboxRow.setEventId(UUID.fromString(eventId));
         outboxRow.setEventType("delivery.completed");
         outboxRow.setPayload(json.writeValueAsString(payload));
         outboxRow.setStatus("pending");

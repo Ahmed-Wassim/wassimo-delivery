@@ -52,6 +52,16 @@ public class DeliveryEventService {
     }
 
     private Dropoff toDropoff(OrderReadyAddress address) {
+        if (isBlank(address.recipientName()) || isBlank(address.phone()) || isBlank(address.line1()) || isBlank(address.city())) {
+            throw new IllegalArgumentException("invalid delivery_address");
+        }
+        if (address.lat() != null && (address.lat() < -90 || address.lat() > 90)) {
+            throw new IllegalArgumentException("invalid delivery_address");
+        }
+        if (address.lng() != null && (address.lng() < -180 || address.lng() > 180)) {
+            throw new IllegalArgumentException("invalid delivery_address");
+        }
+
         Dropoff dropoff = new Dropoff();
         dropoff.setRecipientName(address.recipientName());
         dropoff.setPhone(address.phone());
@@ -62,5 +72,9 @@ public class DeliveryEventService {
         dropoff.setLat(address.lat());
         dropoff.setLng(address.lng());
         return dropoff;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }

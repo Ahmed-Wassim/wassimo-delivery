@@ -2,7 +2,6 @@ package com.wassimo.delivery.messaging;
 
 import com.wassimo.delivery.domain.model.DeliveryOutbox;
 import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
-import com.wassimo.delivery.messaging.RabbitConfig;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
