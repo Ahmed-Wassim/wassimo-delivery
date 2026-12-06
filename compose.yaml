@@ -12,11 +12,39 @@ services:
     depends_on:
       delivery-db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
     networks:
       default:
       wassimo-network:
         aliases:
           - delivery
+
+  delivery-prod:
+    build: { context: ., dockerfile: Dockerfile }
+    ports: ["9066:8080"]
+    env_file: [.env]
+    environment:
+      - DB_URL=jdbc:postgresql://delivery-db:5432/delivery_db
+      - RABBITMQ_HOST=rabbitmq
+    depends_on:
+      delivery-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+    networks:
+      default:
+      wassimo-network:
+        aliases:
+          - delivery-prod
 
   delivery-db:
     image: postgres:18

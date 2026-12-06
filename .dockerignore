@@ -1,0 +1,8 @@
+.git
+.idea
+target
+.env
+.env.*
+!.env.example
+HELP.md
+compose.yaml
