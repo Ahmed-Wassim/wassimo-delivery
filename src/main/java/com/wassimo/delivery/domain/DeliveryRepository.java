@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     Optional<Delivery> findByOrderId(Long orderId);
+
+    boolean existsByOrderId(Long orderId);
 }
