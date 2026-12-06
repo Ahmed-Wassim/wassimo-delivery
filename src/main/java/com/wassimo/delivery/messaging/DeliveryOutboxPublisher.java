@@ -17,6 +17,8 @@ import java.util.List;
 @Component
 public class DeliveryOutboxPublisher {
 
+    private static final int MAX_ATTEMPTS = 10;
+
     private final DeliveryOutboxRepository outbox;
     private final RabbitTemplate rabbit;
 
@@ -30,20 +32,29 @@ public class DeliveryOutboxPublisher {
     public void publishPending() {
         List<DeliveryOutbox> rows = outbox.findPendingForPublish();
         for (DeliveryOutbox row : rows) {
-            try {
-                Message msg = MessageBuilder
-                        .withBody(row.getPayload().getBytes(StandardCharsets.UTF_8))
-                        .setContentType(MessageProperties.CONTENT_TYPE_JSON)
-                        .build();
-                rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
-                row.setStatus("published");
-                row.setPublishedAt(OffsetDateTime.now());
-            } catch (Exception e) {
-                row.setAttempts(row.getAttempts() + 1);
-                row.setLastError(e.getMessage());
+            publish(row);
+        }
+    }
+
+    private void publish(DeliveryOutbox row) {
+        try {
+            Message msg = MessageBuilder
+                    .withBody(row.getPayload().getBytes(StandardCharsets.UTF_8))
+                    .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                    .build();
+            rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
+            row.setStatus("published");
+            row.setPublishedAt(OffsetDateTime.now());
+            row.setLastError(null);
+        } catch (RuntimeException e) {
+            row.setAttempts(row.getAttempts() + 1);
+            row.setLastError(e.getMessage());
+            if (row.getAttempts() >= MAX_ATTEMPTS) {
+                row.setStatus("failed");
+            } else {
                 row.setNextRetryAt(OffsetDateTime.now().plusSeconds(30));
             }
-            outbox.save(row);
         }
+        outbox.save(row);
     }
 }
