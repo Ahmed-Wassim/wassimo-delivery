@@ -1,11 +1,14 @@
 package com.wassimo.delivery.web;
 
 import com.wassimo.delivery.domain.DeliveryRepository;
+import com.wassimo.delivery.domain.DeliveryStatus;
 import com.wassimo.delivery.security.Caller;
+import com.wassimo.delivery.web.dto.DeliveryResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -26,16 +29,50 @@ public class DeliveryController {
             return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
         }
 
-        return deliveries.findById(id)
-                .map(delivery -> {
-                    boolean allowed = caller.isAdmin()
-                            || caller.userId().equals(delivery.getUserId())
-                            || caller.userId().equals(delivery.getCourierId());
-                    if (!allowed) {
-                        return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
-                    }
-                    return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
-                })
-                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("error", "not_found")));
+        var delivery = deliveries.findById(id).orElse(null);
+        if (delivery == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        }
+
+        boolean allowed = caller.isAdmin()
+                || caller.userId().equals(delivery.getUserId())
+                || caller.userId().equals(delivery.getCourierId());
+        if (!allowed) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+    }
+
+    @GetMapping(value = "/deliveries", params = "order_id")
+    public ResponseEntity<?> getByOrderId(@RequestParam("order_id") Long orderId, HttpServletRequest request) {
+        Caller caller = Caller.from(request);
+        if (!caller.hasPermission("deliveries.read")) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        var delivery = deliveries.findByOrderId(orderId).orElse(null);
+        if (delivery == null || (!caller.isAdmin() && !caller.userId().equals(delivery.getUserId()))) {
+            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        }
+
+        return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+    }
+
+    @GetMapping(value = "/deliveries", params = "status")
+    public ResponseEntity<?> listByStatus(@RequestParam("status") String status, HttpServletRequest request) {
+        Caller caller = Caller.from(request);
+        if (!"available".equals(status)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "invalid_status"));
+        }
+        if (!caller.hasPermission("deliveries.accept")) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        var list = deliveries.findByStatusOrderByCreatedAtAsc(DeliveryStatus.CREATED)
+                .stream()
+                .map(DeliveryResponse::from)
+                .toList();
+        return ResponseEntity.ok(Map.of("deliveries", list));
     }
 }

@@ -1,4 +1,4 @@
-package com.wassimo.delivery.web;
+package com.wassimo.delivery.web.dto;
 
 import com.wassimo.delivery.domain.Delivery;
 import com.wassimo.delivery.domain.Dropoff;
