@@ -6,11 +6,14 @@ import com.wassimo.delivery.security.Caller;
 import com.wassimo.delivery.web.dto.DeliveryResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 
 @RestController
@@ -74,5 +77,31 @@ public class DeliveryController {
                 .map(DeliveryResponse::from)
                 .toList();
         return ResponseEntity.ok(Map.of("deliveries", list));
+    }
+
+    @PostMapping("/deliveries/{id}/claim")
+    @Transactional
+    public ResponseEntity<?> claim(@PathVariable Long id, HttpServletRequest request) {
+        Caller caller = Caller.from(request);
+        if (!caller.hasPermission("deliveries.accept")) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        var delivery = deliveries.findById(id).orElse(null);
+        if (delivery == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        }
+
+        if (delivery.getStatus() == DeliveryStatus.CLAIMED && caller.userId().equals(delivery.getCourierId())) {
+            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+        }
+
+        int updated = deliveries.claim(id, caller.userId(), OffsetDateTime.now(), DeliveryStatus.CREATED, DeliveryStatus.CLAIMED);
+        if (updated == 1) {
+            var claimed = deliveries.findById(id).orElseThrow();
+            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(claimed)));
+        }
+
+        return ResponseEntity.status(409).body(Map.of("error", "already_claimed"));
     }
 }
