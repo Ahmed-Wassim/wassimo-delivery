@@ -1,7 +1,8 @@
 package com.wassimo.delivery.messaging;
 
-import com.wassimo.delivery.domain.model.DeliveryOutbox;
-import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
@@ -10,9 +11,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.time.OffsetDateTime;
-import java.util.List;
+import com.wassimo.delivery.domain.model.DeliveryOutbox;
+import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
 
 @Component
 public class DeliveryOutboxPublisher {
