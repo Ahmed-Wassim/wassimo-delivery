@@ -30,31 +30,24 @@ public class DeliveryOutboxPublisher {
     @Scheduled(fixedDelay = 1000)
     @Transactional
     public void publishPending() {
-        List<DeliveryOutbox> rows = outbox.findPendingForPublish();
-        for (DeliveryOutbox row : rows) {
-            publish(row);
-        }
-    }
-
-    private void publish(DeliveryOutbox row) {
-        try {
-            Message msg = MessageBuilder
-                    .withBody(row.getPayload().getBytes(StandardCharsets.UTF_8))
-                    .setContentType(MessageProperties.CONTENT_TYPE_JSON)
-                    .build();
-            rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
-            row.setStatus("published");
-            row.setPublishedAt(OffsetDateTime.now());
-            row.setLastError(null);
-        } catch (RuntimeException e) {
-            row.setAttempts(row.getAttempts() + 1);
-            row.setLastError(e.getMessage());
-            if (row.getAttempts() >= MAX_ATTEMPTS) {
-                row.setStatus("failed");
-            } else {
-                row.setNextRetryAt(OffsetDateTime.now().plusSeconds(30));
+        for (DeliveryOutbox row : outbox.findPendingForPublish()) {
+            try {
+                Message msg = MessageBuilder.withBody(row.getPayload().getBytes(StandardCharsets.UTF_8))
+                        .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                        .build();
+                rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
+                row.setStatus("published");
+                row.setPublishedAt(OffsetDateTime.now());
+            } catch (RuntimeException e) {
+                row.setAttempts(row.getAttempts() + 1);
+                row.setLastError(e.getMessage());
+                if (row.getAttempts() >= MAX_ATTEMPTS) {
+                    row.setStatus("failed");
+                } else {
+                    row.setNextRetryAt(OffsetDateTime.now().plusSeconds(30));
+                }
             }
+            outbox.save(row);
         }
-        outbox.save(row);
     }
 }
