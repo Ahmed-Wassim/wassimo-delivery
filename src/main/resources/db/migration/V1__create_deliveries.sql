@@ -1,0 +1,23 @@
+CREATE TABLE deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE,
+    user_id BIGINT NOT NULL,
+    restaurant_id BIGINT NOT NULL,
+    branch_id BIGINT NOT NULL,
+    courier_id BIGINT,
+    status TEXT NOT NULL CHECK (status IN ('created', 'claimed', 'picked_up', 'completed')),
+    total_cents BIGINT NOT NULL CHECK (total_cents >= 0),
+    currency TEXT NOT NULL,
+    dropoff_recipient_name TEXT NOT NULL,
+    dropoff_phone TEXT NOT NULL,
+    dropoff_line1 TEXT NOT NULL,
+    dropoff_line2 TEXT,
+    dropoff_city TEXT NOT NULL,
+    dropoff_notes TEXT,
+    dropoff_lat DOUBLE PRECISION,
+    dropoff_lng DOUBLE PRECISION,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    claimed_at TIMESTAMPTZ,
+    picked_up_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ
+);
