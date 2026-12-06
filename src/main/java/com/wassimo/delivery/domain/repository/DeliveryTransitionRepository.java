@@ -4,7 +4,7 @@ import com.wassimo.delivery.domain.enums.DeliveryStatus;
 
 import java.time.OffsetDateTime;
 
-public interface DeliveryClaimRepository {
+public interface DeliveryTransitionRepository {
     int claim(Long id, Long courierId, OffsetDateTime claimedAt, DeliveryStatus oldStatus, DeliveryStatus newStatus);
 
     int pickup(Long id, Long courierId, OffsetDateTime pickedUpAt, DeliveryStatus oldStatus, DeliveryStatus newStatus);

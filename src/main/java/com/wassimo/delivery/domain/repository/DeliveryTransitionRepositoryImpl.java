@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.time.OffsetDateTime;
 
 @Repository
-public class DeliveryClaimRepositoryImpl implements DeliveryClaimRepository {
+public class DeliveryTransitionRepositoryImpl implements DeliveryTransitionRepository {
 
     @PersistenceContext
     private EntityManager em;

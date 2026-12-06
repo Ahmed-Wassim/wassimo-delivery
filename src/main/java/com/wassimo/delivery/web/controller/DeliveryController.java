@@ -1,4 +1,4 @@
-package com.wassimo.delivery.web;
+package com.wassimo.delivery.web.controller;
 
 import com.wassimo.delivery.domain.model.DeliveryOutbox;
 import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
