@@ -38,6 +38,7 @@ public class DeliveryOutboxPublisher {
                 rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
                 row.setStatus("published");
                 row.setPublishedAt(OffsetDateTime.now());
+                row.setLastError(null);
             } catch (RuntimeException e) {
                 row.setAttempts(row.getAttempts() + 1);
                 row.setLastError(e.getMessage());
