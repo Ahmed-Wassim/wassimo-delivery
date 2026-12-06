@@ -14,7 +14,7 @@ public class DeliveryTransitionRepositoryImpl implements DeliveryTransitionRepos
     private EntityManager em;
 
     @Override
-    public int claim(Long id, Long courierId, OffsetDateTime claimedAt, DeliveryStatus oldStatus, DeliveryStatus newStatus) {
+    public int claim(Long id, Long courierId, OffsetDateTime claimedAt) {
         int updated = em.createQuery("""
                 UPDATE Delivery d
                 SET d.status = :newStatus, d.courierId = :courierId, d.claimedAt = :claimedAt
@@ -23,17 +23,15 @@ public class DeliveryTransitionRepositoryImpl implements DeliveryTransitionRepos
                 .setParameter("id", id)
                 .setParameter("courierId", courierId)
                 .setParameter("claimedAt", claimedAt)
-                .setParameter("oldStatus", oldStatus)
-                .setParameter("newStatus", newStatus)
+                .setParameter("oldStatus", DeliveryStatus.CREATED)
+                .setParameter("newStatus", DeliveryStatus.CLAIMED)
                 .executeUpdate();
-        if (updated > 0) {
-            em.clear();
-        }
+        em.clear();
         return updated;
     }
 
     @Override
-    public int pickup(Long id, Long courierId, OffsetDateTime pickedUpAt, DeliveryStatus oldStatus, DeliveryStatus newStatus) {
+    public int pickup(Long id, Long courierId, OffsetDateTime pickedUpAt) {
         int updated = em.createQuery("""
                 UPDATE Delivery d
                 SET d.status = :newStatus, d.pickedUpAt = :pickedUpAt
@@ -42,17 +40,15 @@ public class DeliveryTransitionRepositoryImpl implements DeliveryTransitionRepos
                 .setParameter("id", id)
                 .setParameter("courierId", courierId)
                 .setParameter("pickedUpAt", pickedUpAt)
-                .setParameter("oldStatus", oldStatus)
-                .setParameter("newStatus", newStatus)
+                .setParameter("oldStatus", DeliveryStatus.CLAIMED)
+                .setParameter("newStatus", DeliveryStatus.PICKED_UP)
                 .executeUpdate();
-        if (updated > 0) {
-            em.clear();
-        }
+        em.clear();
         return updated;
     }
 
     @Override
-    public int complete(Long id, Long courierId, OffsetDateTime completedAt, DeliveryStatus oldStatus, DeliveryStatus newStatus) {
+    public int complete(Long id, Long courierId, OffsetDateTime completedAt) {
         int updated = em.createQuery("""
                 UPDATE Delivery d
                 SET d.status = :newStatus, d.completedAt = :completedAt
@@ -61,12 +57,10 @@ public class DeliveryTransitionRepositoryImpl implements DeliveryTransitionRepos
                 .setParameter("id", id)
                 .setParameter("courierId", courierId)
                 .setParameter("completedAt", completedAt)
-                .setParameter("oldStatus", oldStatus)
-                .setParameter("newStatus", newStatus)
+                .setParameter("oldStatus", DeliveryStatus.PICKED_UP)
+                .setParameter("newStatus", DeliveryStatus.COMPLETED)
                 .executeUpdate();
-        if (updated > 0) {
-            em.clear();
-        }
+        em.clear();
         return updated;
     }
 }

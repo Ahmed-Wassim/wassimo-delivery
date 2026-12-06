@@ -1,13 +1,14 @@
 package com.wassimo.delivery.web.controller;
 
+import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import com.wassimo.delivery.domain.model.Delivery;
 import com.wassimo.delivery.domain.model.DeliveryOutbox;
 import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
 import com.wassimo.delivery.domain.repository.DeliveryRepository;
-import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import com.wassimo.delivery.security.Caller;
 import com.wassimo.delivery.web.dto.DeliveryResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,47 +39,50 @@ public class DeliveryController {
     public ResponseEntity<?> getById(@PathVariable Long id, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!caller.hasPermission("deliveries.read")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        var delivery = deliveries.findById(id).orElse(null);
+        Delivery delivery = deliveries.findById(id).orElse(null);
         if (delivery == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+            return error(HttpStatus.NOT_FOUND, "not_found");
         }
 
-        boolean allowed = caller.isAdmin()
+        boolean allowed = caller.hasPermission("deliveries.manage")
                 || caller.userId().equals(delivery.getUserId())
                 || caller.userId().equals(delivery.getCourierId());
         if (!allowed) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+        return deliveryResponse(delivery);
     }
 
     @GetMapping(value = "/deliveries", params = "order_id")
     public ResponseEntity<?> getByOrderId(@RequestParam("order_id") Long orderId, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!caller.hasPermission("deliveries.read")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        var delivery = deliveries.findByOrderId(orderId).orElse(null);
-        if (delivery == null || (!caller.isAdmin() && !caller.userId().equals(delivery.getUserId()))) {
-            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        Delivery delivery = deliveries.findByOrderId(orderId).orElse(null);
+        if (delivery == null) {
+            return error(HttpStatus.NOT_FOUND, "not_found");
+        }
+        if (!caller.hasPermission("deliveries.manage") && !caller.userId().equals(delivery.getUserId())) {
+            return error(HttpStatus.NOT_FOUND, "not_found");
         }
 
-        return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+        return deliveryResponse(delivery);
     }
 
     @GetMapping(value = "/deliveries", params = "status")
     public ResponseEntity<?> listByStatus(@RequestParam("status") String status, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!"available".equals(status)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "invalid_status"));
+            return error(HttpStatus.BAD_REQUEST, "invalid_status");
         }
         if (!caller.hasPermission("deliveries.accept")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
         var list = deliveries.findByStatusOrderByCreatedAtAsc(DeliveryStatus.CREATED)
@@ -93,25 +97,27 @@ public class DeliveryController {
     public ResponseEntity<?> claim(@PathVariable Long id, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!caller.hasPermission("deliveries.accept")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        var delivery = deliveries.findById(id).orElse(null);
+        Delivery delivery = deliveries.findById(id).orElse(null);
         if (delivery == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+            return error(HttpStatus.NOT_FOUND, "not_found");
+        }
+        if (caller.userId().equals(delivery.getCourierId())) {
+            return deliveryResponse(delivery);
         }
 
-        if (delivery.getStatus() == DeliveryStatus.CLAIMED && caller.userId().equals(delivery.getCourierId())) {
-            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
-        }
-
-        int updated = deliveries.claim(id, caller.userId(), OffsetDateTime.now(), DeliveryStatus.CREATED, DeliveryStatus.CLAIMED);
+        int updated = deliveries.claim(id, caller.userId(), OffsetDateTime.now());
         if (updated == 1) {
-            var claimed = deliveries.findById(id).orElseThrow();
-            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(claimed)));
+            return deliveryResponse(deliveries.findById(id).orElseThrow());
         }
 
-        return ResponseEntity.status(409).body(Map.of("error", "already_claimed"));
+        Delivery current = deliveries.findById(id).orElseThrow();
+        if (caller.userId().equals(current.getCourierId())) {
+            return deliveryResponse(current);
+        }
+        return error(HttpStatus.CONFLICT, "already_claimed");
     }
 
     @PostMapping("/deliveries/{id}/pickup")
@@ -119,24 +125,24 @@ public class DeliveryController {
     public ResponseEntity<?> pickup(@PathVariable Long id, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!caller.hasPermission("deliveries.pickup")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        var delivery = deliveries.findById(id).orElse(null);
+        Delivery delivery = deliveries.findById(id).orElse(null);
         if (delivery == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+            return error(HttpStatus.NOT_FOUND, "not_found");
         }
         if (!caller.userId().equals(delivery.getCourierId())) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        int updated = deliveries.pickup(id, caller.userId(), OffsetDateTime.now(), DeliveryStatus.CLAIMED, DeliveryStatus.PICKED_UP);
-        if (updated == 1) {
-            var picked = deliveries.findById(id).orElseThrow();
-            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(picked)));
+        int updated = deliveries.pickup(id, caller.userId(), OffsetDateTime.now());
+        Delivery current = deliveries.findById(id).orElseThrow();
+        if (updated == 1 || current.getStatus() == DeliveryStatus.PICKED_UP
+                || current.getStatus() == DeliveryStatus.COMPLETED) {
+            return deliveryResponse(current);
         }
-
-        return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
+        return error(HttpStatus.CONFLICT, "wrong_state");
     }
 
     @PostMapping("/deliveries/{id}/complete")
@@ -144,26 +150,36 @@ public class DeliveryController {
     public ResponseEntity<?> complete(@PathVariable Long id, HttpServletRequest request) {
         Caller caller = Caller.from(request);
         if (!caller.hasPermission("deliveries.complete")) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
-        var delivery = deliveries.findById(id).orElse(null);
+        Delivery delivery = deliveries.findById(id).orElse(null);
         if (delivery == null) {
-            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+            return error(HttpStatus.NOT_FOUND, "not_found");
         }
         if (!caller.userId().equals(delivery.getCourierId())) {
-            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+            return error(HttpStatus.FORBIDDEN, "forbidden");
         }
 
         OffsetDateTime completedAt = OffsetDateTime.now();
-        int updated = deliveries.complete(id, caller.userId(), completedAt, DeliveryStatus.PICKED_UP, DeliveryStatus.COMPLETED);
+        int updated = deliveries.complete(id, caller.userId(), completedAt);
+        Delivery current = deliveries.findById(id).orElseThrow();
         if (updated == 1) {
-            var completed = deliveries.findById(id).orElseThrow();
-            saveCompletedOutbox(completed, completedAt);
-            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(completed)));
+            saveCompletedOutbox(current, completedAt);
+            return deliveryResponse(current);
         }
+        if (current.getStatus() == DeliveryStatus.COMPLETED) {
+            return deliveryResponse(current);
+        }
+        return error(HttpStatus.CONFLICT, "wrong_state");
+    }
 
-        return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
+    private ResponseEntity<?> deliveryResponse(Delivery delivery) {
+        return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(delivery)));
+    }
+
+    private ResponseEntity<?> error(HttpStatus status, String code) {
+        return ResponseEntity.status(status).body(Map.of("error", code));
     }
 
     private void saveCompletedOutbox(Delivery delivery, OffsetDateTime completedAt) {
