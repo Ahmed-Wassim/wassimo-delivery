@@ -14,10 +14,6 @@ public record Caller(
         return (Caller) request.getAttribute(CallerFilter.ATTR);
     }
 
-    public boolean hasRole(String role) {
-        return roles.contains(role);
-    }
-
     public boolean hasPermission(String permission) {
         return permissions.contains(permission);
     }

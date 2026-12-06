@@ -1,20 +1,25 @@
 package com.wassimo.delivery.domain.repository;
 
-import com.wassimo.delivery.domain.model.ProcessedEvent;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
 
-public interface ProcessedEventRepository extends JpaRepository<ProcessedEvent, UUID> {
+@Repository
+public class ProcessedEventRepository {
 
-    @Modifying
-    @Query(value = """
-            INSERT INTO delivery_processed_events(event_id, event_type, processed_at)
-            VALUES (:eventId, :eventType, NOW())
-            ON CONFLICT (event_id) DO NOTHING
-            """, nativeQuery = true)
-    int insertIgnore(@Param("eventId") UUID eventId, @Param("eventType") String eventType);
+    @PersistenceContext
+    private EntityManager em;
+
+    public int insertIgnore(UUID eventId, String eventType) {
+        return em.createNativeQuery("""
+                INSERT INTO delivery_processed_events(event_id, event_type, processed_at)
+                VALUES (:eventId, :eventType, NOW())
+                ON CONFLICT (event_id) DO NOTHING
+                """)
+                .setParameter("eventId", eventId)
+                .setParameter("eventType", eventType)
+                .executeUpdate();
+    }
 }

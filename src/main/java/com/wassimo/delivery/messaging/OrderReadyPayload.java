@@ -5,7 +5,6 @@ public record OrderReadyPayload(
         Long userId,
         Long restaurantId,
         Long branchId,
-        String status,
         Long totalCents,
         String currency,
         OrderReadyAddress deliveryAddress
