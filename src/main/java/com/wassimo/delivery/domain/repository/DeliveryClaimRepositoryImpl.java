@@ -50,4 +50,23 @@ public class DeliveryClaimRepositoryImpl implements DeliveryClaimRepository {
         }
         return updated;
     }
+
+    @Override
+    public int complete(Long id, Long courierId, OffsetDateTime completedAt, DeliveryStatus oldStatus, DeliveryStatus newStatus) {
+        int updated = em.createQuery("""
+                UPDATE Delivery d
+                SET d.status = :newStatus, d.completedAt = :completedAt
+                WHERE d.id = :id AND d.courierId = :courierId AND d.status = :oldStatus
+                """)
+                .setParameter("id", id)
+                .setParameter("courierId", courierId)
+                .setParameter("completedAt", completedAt)
+                .setParameter("oldStatus", oldStatus)
+                .setParameter("newStatus", newStatus)
+                .executeUpdate();
+        if (updated > 0) {
+            em.clear();
+        }
+        return updated;
+    }
 }

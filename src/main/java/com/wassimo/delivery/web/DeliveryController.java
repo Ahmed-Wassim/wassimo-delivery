@@ -1,5 +1,7 @@
 package com.wassimo.delivery.web;
 
+import com.wassimo.delivery.domain.model.DeliveryOutbox;
+import com.wassimo.delivery.domain.repository.DeliveryOutboxRepository;
 import com.wassimo.delivery.domain.repository.DeliveryRepository;
 import com.wassimo.delivery.domain.enums.DeliveryStatus;
 import com.wassimo.delivery.security.Caller;
@@ -12,17 +14,23 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 public class DeliveryController {
 
     private final DeliveryRepository deliveries;
+    private final DeliveryOutboxRepository outbox;
+    private final JsonMapper json;
 
-    public DeliveryController(DeliveryRepository deliveries) {
+    public DeliveryController(DeliveryRepository deliveries, DeliveryOutboxRepository outbox, JsonMapper json) {
         this.deliveries = deliveries;
+        this.outbox = outbox;
+        this.json = json;
     }
 
     @GetMapping("/deliveries/{id}")
@@ -128,5 +136,59 @@ public class DeliveryController {
         }
 
         return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
+    }
+
+    @PostMapping("/deliveries/{id}/complete")
+    @Transactional
+    public ResponseEntity<?> complete(@PathVariable Long id, HttpServletRequest request) {
+        Caller caller = Caller.from(request);
+        if (!caller.hasPermission("deliveries.complete")) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        var delivery = deliveries.findById(id).orElse(null);
+        if (delivery == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        }
+        if (!caller.userId().equals(delivery.getCourierId())) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        OffsetDateTime completedAt = OffsetDateTime.now();
+        int updated = deliveries.complete(id, caller.userId(), completedAt, DeliveryStatus.PICKED_UP, DeliveryStatus.COMPLETED);
+        if (updated == 1) {
+            var completed = deliveries.findById(id).orElseThrow();
+            saveCompletedOutbox(completed, completedAt);
+            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(completed)));
+        }
+
+        return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
+    }
+
+    private void saveCompletedOutbox(com.wassimo.delivery.domain.model.Delivery delivery, OffsetDateTime completedAt) {
+        Map<String, Object> payload = Map.of(
+                "event_id", UUID.randomUUID().toString(),
+                "event_type", "delivery.completed",
+                "version", "1",
+                "occurred_at", completedAt.toString(),
+                "correlation_id", "order:" + delivery.getOrderId(),
+                "producer", "wassimo-delivery",
+                "payload", Map.of(
+                        "delivery_id", delivery.getId(),
+                        "order_id", delivery.getOrderId(),
+                        "courier_id", delivery.getCourierId(),
+                        "completed_at", completedAt.toString()
+                )
+        );
+
+        DeliveryOutbox outboxRow = new DeliveryOutbox();
+        outboxRow.setEventId(UUID.fromString((String) payload.get("event_id")));
+        outboxRow.setEventType("delivery.completed");
+        outboxRow.setPayload(json.writeValueAsString(payload));
+        outboxRow.setStatus("pending");
+        outboxRow.setAttempts(0);
+        outboxRow.setNextRetryAt(OffsetDateTime.now());
+        outboxRow.setCreatedAt(OffsetDateTime.now());
+        outbox.save(outboxRow);
     }
 }
