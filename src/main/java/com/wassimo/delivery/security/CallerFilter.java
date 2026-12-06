@@ -33,12 +33,7 @@ public class CallerFilter extends OncePerRequestFilter {
             return;
         }
 
-        Caller caller = new Caller(
-                userId,
-                split(request.getHeader("X-User-Roles")),
-                split(request.getHeader("X-User-Permissions")),
-                parseLong(request.getHeader("X-Restaurant-Id"))
-        );
+        Caller caller = new Caller(userId, split(request.getHeader("X-User-Permissions")));
         request.setAttribute(ATTR, caller);
         chain.doFilter(request, response);
     }

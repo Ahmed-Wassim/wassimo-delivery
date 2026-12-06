@@ -6,9 +6,7 @@ import java.util.List;
 
 public record Caller(
         Long userId,
-        List<String> roles,
-        List<String> permissions,
-        Long restaurantId
+        List<String> permissions
 ) {
     public static Caller from(HttpServletRequest request) {
         return (Caller) request.getAttribute(CallerFilter.ATTR);
@@ -16,9 +14,5 @@ public record Caller(
 
     public boolean hasPermission(String permission) {
         return permissions.contains(permission);
-    }
-
-    public boolean isAdmin() {
-        return roles.contains("admin");
     }
 }
