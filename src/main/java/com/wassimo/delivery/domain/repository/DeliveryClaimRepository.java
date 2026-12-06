@@ -6,4 +6,6 @@ import java.time.OffsetDateTime;
 
 public interface DeliveryClaimRepository {
     int claim(Long id, Long courierId, OffsetDateTime claimedAt, DeliveryStatus oldStatus, DeliveryStatus newStatus);
+
+    int pickup(Long id, Long courierId, OffsetDateTime pickedUpAt, DeliveryStatus oldStatus, DeliveryStatus newStatus);
 }
