@@ -4,6 +4,7 @@ import com.wassimo.delivery.domain.model.Delivery;
 import com.wassimo.delivery.domain.model.Dropoff;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 public record DeliveryResponse(
         Long id,
@@ -30,7 +31,7 @@ public record DeliveryResponse(
                 d.getRestaurantId(),
                 d.getBranchId(),
                 d.getCourierId(),
-                d.getStatus().name().toLowerCase(),
+                d.getStatus().name().toLowerCase(Locale.ROOT),
                 new DropoffResponse(drop.getRecipientName(), drop.getPhone(), drop.getLine1(), drop.getLine2(), drop.getCity(), drop.getNotes(), drop.getLat(), drop.getLng()),
                 d.getTotalCents(),
                 d.getCurrency(),
