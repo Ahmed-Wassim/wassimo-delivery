@@ -104,4 +104,29 @@ public class DeliveryController {
 
         return ResponseEntity.status(409).body(Map.of("error", "already_claimed"));
     }
+
+    @PostMapping("/deliveries/{id}/pickup")
+    @Transactional
+    public ResponseEntity<?> pickup(@PathVariable Long id, HttpServletRequest request) {
+        Caller caller = Caller.from(request);
+        if (!caller.hasPermission("deliveries.pickup")) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        var delivery = deliveries.findById(id).orElse(null);
+        if (delivery == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "not_found"));
+        }
+        if (!caller.userId().equals(delivery.getCourierId())) {
+            return ResponseEntity.status(403).body(Map.of("error", "forbidden"));
+        }
+
+        int updated = deliveries.pickup(id, caller.userId(), OffsetDateTime.now(), DeliveryStatus.CLAIMED, DeliveryStatus.PICKED_UP);
+        if (updated == 1) {
+            var picked = deliveries.findById(id).orElseThrow();
+            return ResponseEntity.ok(Map.of("delivery", DeliveryResponse.from(picked)));
+        }
+
+        return ResponseEntity.status(409).body(Map.of("error", "wrong_state"));
+    }
 }
