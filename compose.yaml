@@ -12,7 +12,11 @@ services:
     depends_on:
       delivery-db:
         condition: service_healthy
-    networks: [default, wassimo-network]
+    networks:
+      default:
+      wassimo-network:
+        aliases:
+          - delivery
 
   delivery-db:
     image: postgres:18
