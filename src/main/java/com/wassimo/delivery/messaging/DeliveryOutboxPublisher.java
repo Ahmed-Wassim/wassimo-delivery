@@ -35,7 +35,11 @@ public class DeliveryOutboxPublisher {
                 Message msg = MessageBuilder.withBody(row.getPayload().getBytes(StandardCharsets.UTF_8))
                         .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                         .build();
-                rabbit.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
+                rabbit.invoke(operations -> {
+                    operations.send(RabbitConfig.EXCHANGE, row.getEventType(), msg);
+                    operations.waitForConfirmsOrDie(5_000);
+                    return null;
+                });
                 row.setStatus("published");
                 row.setPublishedAt(OffsetDateTime.now());
                 row.setLastError(null);
