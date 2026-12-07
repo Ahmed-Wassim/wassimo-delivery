@@ -8,7 +8,6 @@ import com.wassimo.delivery.domain.repository.ProcessedEventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
@@ -27,10 +26,7 @@ public class DeliveryEventService {
         if (processedEvents.insertIgnore(UUID.fromString(event.eventId()), event.eventType()) == 0) {
             return;
         }
-        if (deliveries.existsByOrderId(event.payload().orderId())) {
-            return;
-        }
-        deliveries.save(toDelivery(event.payload()));
+        deliveries.insertIgnore(toDelivery(event.payload()));
     }
 
     private Delivery toDelivery(OrderReadyPayload payload) {
@@ -46,7 +42,6 @@ public class DeliveryEventService {
         delivery.setStatus(DeliveryStatus.CREATED);
         delivery.setTotalCents(payload.totalCents());
         delivery.setCurrency(payload.currency());
-        delivery.setCreatedAt(OffsetDateTime.now());
         delivery.setDropoff(toDropoff(payload.deliveryAddress()));
         return delivery;
     }
